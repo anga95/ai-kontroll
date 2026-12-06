@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Kravbedömning",
+    "prompt": "Fiktivt exempel: kandidaten bygger en C#-tjänst och ansvarar för projektets CI/CD. Kandidaten har inte lämnat några uppgifter om testautomatisering. Annonsen kräver C#, CI/CD och testautomatisering. Svara bara med ett JSON-objekt med exakt nycklarna csharp, cicd och testautomatisering. Statusvärden: uppfyllt, okänt eller ej uppfyllt. Saknad information är okänt, inte ej uppfyllt.",
+    "expected": {
+      "csharp": "uppfyllt",
+      "cicd": "uppfyllt",
+      "testautomatisering": "okänt"
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "csharp": {
+          "type": "string",
+          "enum": [
+            "uppfyllt",
+            "okänt",
+            "ej uppfyllt"
+          ]
+        },
+        "cicd": {
+          "type": "string",
+          "enum": [
+            "uppfyllt",
+            "okänt",
+            "ej uppfyllt"
+          ]
+        },
+        "testautomatisering": {
+          "type": "string",
+          "enum": [
+            "uppfyllt",
+            "okänt",
+            "ej uppfyllt"
+          ]
+        }
+      },
+      "required": [
+        "csharp",
+        "cicd",
+        "testautomatisering"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "Fakta utan påhitt",
+    "prompt": "Fiktivt exempel: en utvecklare har arbetat fyra år med .NET, använder C# och Python och saknar Azure-certifiering. Svara endast med JSON med exakt nycklarna languages (lista med språk i ordningen C# och Python), yearsDotnet (tal) och azureCertified (boolean).",
+    "expected": {
+      "languages": [
+        "C#",
+        "Python"
+      ],
+      "yearsDotnet": 4,
+      "azureCertified": false
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "yearsDotnet": {
+          "type": "number",
+          "minimum": 0
+        },
+        "azureCertified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "languages",
+        "yearsDotnet",
+        "azureCertified"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

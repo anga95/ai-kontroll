@@ -1,0 +1,180 @@
+V2.6: Exportera resultat i den lokala panelen sparar en samlad JSON-fil.
+Behåll history/-mappen och test-history.json.bak vid uppdatering.
+Nya tester arkiveras även utanför listan med de senaste 20.
+
+AI-kontroll – Windows-agent v2.6
+
+Start-Windows.cmd öppnar panelen lokalt. För åtkomst från Mac, kör
+Start-Windows.cmd --listen DIN-IP med Windows-datorns aktuella IPv4-adress.
+- Avsluta tester och stäng agenten med Ctrl+C före nätverksbyte.
+- Agenten ansluter till LM Studio på http://127.0.0.1:1234 oavsett nätverk.
+  Ändra inte loopback-adressen och byt inte IP-adresser i alla programfiler.
+- Vid en ny IP-adress används Start-Windows.cmd --listen DIN-IP.
+- Testa http://127.0.0.1:8765 på Windows om Macen inte når sidan.
+  Fungerar det lokalt: kontrollera Python-regeln i brandväggen för hemnätverket
+  och att Mac/Windows inte är separerade i ett isolerat gästnät.
+- Ange agent-token.txt på nytt i Anslutningshjälp när adressen byts.
+
+Har programfilerna ändrats manuellt: packa upp hela paketet i samma mapp
+med agenten avstängd och ersätt programfilerna. Behåll privata testfiler,
+agent-token.txt, .venv, recommended.json, recommendations.json,
+test-history.json, test-history.json.bak och history/. De ingår inte i zip-filen.
+
+1. Ha LM Studio och dess API igång på Windows, port 1234.
+2. Packa upp hela zip-filen på Windows.
+3. Kör Start-Windows.cmd --listen DIN-IP för åtkomst från Mac. Python 3.10 eller senare behövs.
+   Första starten installerar LM Studios Python-SDK i mappens egen .venv.
+4. Om Windows frågar om nätverksåtkomst, tillåt ditt privata hemnätverk.
+5. På MacBooken: öppna http://DIN-IP:8765 i Safari eller Chrome.
+   Den privata hostade panelen kan också användas om webbläsaren tillåter lokalt nätverk.
+   Serveradress: http://DIN-IP:8765
+   I Anslutningshjälp: klistra in innehållet från agent-token.txt.
+   Välj native API och Kontrollera API. Det ska stå Windows-agent v2.4 och GPU-styrning via SDK.
+   Välj modell och Autooptimera GPU och modell.
+
+På Windows öppnas samma kontrollpanel automatiskt lokalt, utan att token behöver kopieras.
+Om IP-adressen ändrats, starta i Terminal:
+   Start-Windows.cmd --listen DIN-IP
+Om LM Studios API kräver token, sätt LM_API_TOKEN innan programmet startas.
+Låt agenten vara igång under testet. Stäng med Ctrl+C i programmets fönster.
+Ett pågående test fortsätter lokalt om panelen på MacBooken stängs.
+
+Agenten provar GPU-andel, kontext och batchstorlek med Flash Attention.
+Den minskar inte MoE-experter och laddar inte ner/bytar kvantisering automatiskt.
+Bara vald modell laddas om; pausa andra anrop till denna modell under testet.
+En snabb JSON-benchmark bevisar inte bäst kvalitet för alla arbetsuppgifter.
+GPU-minnet mäts genom nvidia-smi, om det finns tillgängligt.
+Den valda profilens inställningar och testresultat sparas i recommended.json.
+Alla avslutade autotester, även misslyckade, sparas i test-history.json (senaste 20).
+Panelen hämtar historiken vid API-kontroll och visar resultaten under Senaste körningar.
+Prompter och svar från vanliga testkörningar sparas lokalt i webbläsaren. Token sparas inte där.
+JSON-schema är standard för autotestet och jobbkravsmallen. Ren JSON och rätt innehåll
+kontrolleras separat; uppfylt räknas inte som uppfyllt och kodblock godkänns inte som ren JSON.
+GPU-offload styrs som andel via SDK. Exakt lagerantal ställs i LM Studio.
+Det behövs normalt inte administratörsrättigheter för SDK-styrning.
+Profilen gäller i LM Studio tills modellen laddas om. Filen är inte en ändring av LM Studios globala standardinställningar.
+Vid stopp/fel försöker programmet återställa tidigare SDK-laddningsinställningar.
+Vid tappad kontakt med LM Studio markeras läget som okänt; kontrollera modellen innan nya tester.
+
+Programmet lyssnar på loopback och din lokala IP. Det finns ingen internet-tunnel.
+API-anrop kräver agentens token. Bara din privata Sites-panel och den lokala panelen tillåts som webbursprung.
+Token är inte samma som LM Studios API-token. Dela inte agent-token.txt.
+Om Safari blockerar direktanslutningen, använd Mac-hjälpen med:
+   python3 bridge.py --server http://DIN-IP:8765
+Ange då Windows-agentens token i den lokala panelens Anslutningshjälp.
+
+Uppdatera från v1 eller v2:
+1. Avsluta ett pågående autotest och vänta på återställningen.
+2. Stäng agenten med Ctrl+C i dess fönster.
+3. Packa upp hela nya zip-filen i samma mapp och ersätt programfilerna.
+4. Behåll agent-token.txt, .venv, recommended.json, recommendations.json och test-history.json.
+5. Starta Start-Windows.cmd igen. Det ska stå Windows-agent v2.4 i fönstret.
+6. Ladda om panelen på MacBooken och kontrollera API igen.
+Tidigare v1-tester lagrades inte i denna historik och kan inte återskapas automatiskt.
+
+Fix i v2.1: SDK-inställningsobjekt konverteras med to_dict(). KV-cache och
+GPU:s VRAM-begränsning bevaras. Om inställningar inte kan tolkas stoppas
+jobbet som ett tekniskt fel; ett tomt test underkänner inte modellen.
+
+Nytt i v2.2:
+Med VRAM-mätning börjar sökningen vid 0 % GPU offload och stegar uppåt.
+Nära första minnesgränsen förfinas stegen till en procentenhet, utan fler
+prov över den gränsen. Två hastighetsfall över 15 %, 100 % eller 24 GPU-steg
+stoppar också sökningen. Varje prestandaprov har två mätningar med högst
+96 token efter uppvärmning. Batch 256/512 provas, liksom KV-cache när SDK
+kan läsa tillbaka cache-inställningen. Upp till tre kandidater får fyra JSON-test.
+Minst 384 MiB ledig VRAM krävs. Gränsen är en driftmarginal, ingen garanti
+för längre indata eller flera samtidiga anrop. Utan VRAM-mätning används
+ett begränsat test med förvalda andelar; ingen adaptiv sökning görs.
+Panelen visar urvalsskäl, korta prov separat från JSON-test samt valda
+inställningar. recommended.json uppdateras bara när en profil väljs.
+Den gamla GPU-hastigheten och antal utdata-token ska bedömas separat:
+mer genererad text ger längre svarstid även vid samma token/s.
+
+Modellkö:
+Välj Omfattning > Flera modeller i kö, markera upp till 20 modeller och
+tryck Starta modellkö. Kön körs på Windows i listordning. Alla laddade
+modeller ejectas och urladdningen verifieras före varje modell, även den första.
+Kontrollen upprepas före anropen så att en extra modell stoppar kön. Pausa
+ditt Java-program och andra LM Studio-anrop under testet.
+Om ingen profil godkänns eller modellen får ett känt fel fortsätter nästa.
+Vid stopp, tappad kontakt, okänt modelläge eller misslyckad urladdning
+startas ingen ny modell. Alla slutförda modeller sparas under Senaste körningar.
+När kön är klar är bara sista modellen laddad, om den fick en godkänd profil.
+recommended.json visar senaste godkända resultatet. recommendations.json
+sparar senaste godkända inställningarna per modell utan att skriva över andra
+modellers inställningar. Behåll också den filen vid agentuppdatering.
+Agenten hindrar automatiskt Windows viloläge under testet när Windows
+medger det; skärmen får släckas. Stäng inte agenten eller Windows.
+MacBookens flik får stängas. En avbruten kö återupptas inte automatiskt
+efter omstart; resultaten som redan blivit klara finns kvar i historiken.
+
+Nytt i v2.3 – kvalitetstest med eget facit:
+1. Uppdatera agenten enligt stegen ovan. Behåll recommendations.json och historiken.
+2. Kontrollera API i panelen. Välj Testtyp > Kvalitet.
+3. Välj job-quality-v1.json i fältet Din kvalitetstestfil.
+4. Välj en modell, eller Flera modeller i kö och markera modellerna.
+5. Starta kvalitetstestet/kvalitetskön. Pausa ditt Java-program under körningen.
+
+GPU-optimeringen ska ha sparat en godkänd profil för varje vald modell.
+Kön kontrollerar alla profiler innan någon modell laddas ur. Varje modell
+laddas sedan ensam med sin sparade profil; GPU-sökningen upprepas inte.
+Kvalitetstestet ändrar inte recommended.json eller recommendations.json.
+
+Testfilen är vanlig JSON med instruktioner, indata, schema och granskningsbart
+facit. Den innehåller din profil och annons. Den väljs från din MacBook och
+skickas bara till din Windows-agent. Facit bedöms lokalt och skickas inte som
+indata till modellen. Filen innehåller inga körbara kommandon. Agenten
+validerar storlek, uppgifter, schema och facit innan jobbet startar.
+
+Din v1-fil har nio uppgifter, två omgångar (18 anrop) per modell efter en
+uppvärmning. Temperatur 0, seed 42, JSON-schema och 2048 utdata-token gäller
+alla modeller. Reasoning följer modellens standard och kan använda budgeten.
+Kontexten är den sparade profilens kontext. Om full annons och instruktioner
+inte ryms blir det ett tekniskt fel. GPU-optimera då med längre kontext och
+kör kvalitetstestet igen för en jämförbar komplett körning.
+
+Modelljämförelse visar senaste kompletta resultatet per modell för samma
+filhash och genereringsprotokoll, men utesluter en modell om dess senaste
+körning i gruppen avbröts. Poäng viktas enligt uppgifternas vikt i filen.
+Tekniska fel och ofullständiga tester ger ingen jämförbar kvalitetspoäng.
+Resultat utan kritiska fel visas först, därefter högst poäng och kortast
+svarstid. Tekniskt genomförd körning betyder inte att alla svar är rätt.
+
+Klicka på en modell och sedan en uppgift för svar, förväntat facit och fel.
+Textkontroller är heuristiska; granska motiveringarna och kravens innebörd
+även vid 100/100. Bland annat GIT/integration kan kräva manuell tolkning.
+Detta prövar jobbbedömning enligt dina regler, inte allmän intelligens.
+En modell med bra poäng och kort svarstid är en kandidat att testa vidare
+med nya annonser. Kön väljer eller laddar inte en kvalitetsvinnare automatiskt.
+Slutförda resultat och inställningar finns under Senaste körningar och
+lokalt i test-history.json. Bevara den filen vid uppdatering.
+
+Versionskontroll vid uppdatering:
+Senaste paket: windows-agent-v2.4.zip. Agentversionen ar 2.4.
+Startskriptet har Windows-radbrytningar och kontrollerar versionen med Python.
+Det visar Python-version, agentversion och fullstandig sokvag till agent.py.
+Felen visas i konsolen som halls oppen med pause.
+Ett mindre paket, startskript-v2.3-fix.zip, innehaller bara Start-Windows.cmd.
+Packa upp det i samma mapp som agent.py och ersatt bara startskriptet.
+Om skriptet fortfarande inte fungerar, oppna PowerShell i agentmappen och kor:
+   .\.venv\Scripts\python.exe -u .\agent.py
+Kopiera hela felmeddelandet fran det anropet.
+Behall agent-token.txt, .venv och resultatfilerna nar programfilerna ersatts.
+
+Nytt i v2.4:
+Panelen visar modellnyckeln i modellval, historik och öppnade testresultat.
+Varianter med samma visningsnamn skiljs åt med kvantiseringsvariant och nyckel.
+Nya testresultat sparar även vald modellfil och kvantisering när API:t anger dem.
+Om de tre första JSON-kandidaterna faller bort och någon når minnesgränsen,
+provas upp till tre andra profiler som klarat det korta prestandaprovet.
+Agenten stannar vid första reservprofil med 4/4 rätt och minst 384 MiB ledigt.
+Minnesgränsen sänks inte. Stopp, osäker kontakt och förlorad VRAM-mätning
+stoppar vidare profiltester.
+Uppdatera programfilerna i samma mapp och behåll agent-token.txt, .venv,
+recommendations.json, recommended.json och test-history.json. Starta om,
+ladda om panelen och kontrollera att Windows-agent v2.4 visas.
+Det räcker att GPU-optimera den berörda modellvarianten igen.
+
+Kvalitetstest v2.5: slutorsak length visas som Tokengräns och poängsätts inte. Välj en gemensam tokenbudget under Testtyp Kvalitet. Testfilens budget är standard; 4096 kan väljas utan att filen ändras. Underlag + reasoning + JSON-svar måste rymmas i den sparade kontexten. Optimera med 8192 kontext-token om 4096 blir för liten kontext. Högre budget kan ge längre testtider.
+

@@ -1,0 +1,36 @@
+AI-kontroll – lokal Mac-hjälp
+
+1. Starta LM Studios server på Windows. Aktivera Serve on Local Network.
+2. Packa upp hela zip-filen i en mapp på din MacBook.
+3. Öppna Terminal i den mappen och kör:
+
+   python3 bridge.py --server http://DIN-IP:1234
+
+   Ersätt DIN-IP med adressen som LM Studio visar på Windows.
+
+Python 3 behövs. Inga extra Python-paket krävs.
+Kontrollpanelen öppnas på http://127.0.0.1:8765.
+Tryck Kontrollera API och kör därefter en prompt.
+Avsluta med Ctrl+C i Terminal.
+
+Om serveradressen eller porten ändras:
+   python3 bridge.py --server http://DIN-IP:1234
+
+Om den lokala porten redan används:
+   python3 bridge.py --server http://DIN-IP:1234 --port 8766
+
+Om LM Studio kräver token, ange den i Anslutningshjälp i panelen.
+Native v1 är förstavalet. Prova OpenAI-kompatibelt om din server ger 404.
+CORS behövs inte med denna hjälp.
+
+Hjälpen lyssnar endast på 127.0.0.1. Den skapar ingen extern tunnel.
+Prompter och svar skickas endast till din konfigurerade lokala LM Studio-server.
+Senaste 20 körningar sparas lokalt på denna enhet. Token finns endast i minnet.
+Windows-agentens autotester hämtas från den vid API-kontroll.
+Serveradress och API-val kan sparas i webbläsaren av den hostade panelen.
+För Windows-agentens GPU-styrning, starta hjälpen med:
+   python3 bridge.py --server http://DIN-IP:8765
+Ange agentens token i Anslutningshjälp. Direkt till LM Studio kan REST-testet
+ändra kontext, batch och KV-cache, men GPU-andel kräver Windows-agent v2.
+
+Kvalitetstest v2.5: slutorsak length visas som Tokengräns och poängsätts inte. Välj en gemensam tokenbudget under Testtyp Kvalitet. Testfilens budget är standard; 4096 kan väljas utan att filen ändras. Underlag + reasoning + JSON-svar måste rymmas i den sparade kontexten. Optimera med 8192 kontext-token om 4096 blir för liten kontext. Högre budget kan ge längre testtider.
